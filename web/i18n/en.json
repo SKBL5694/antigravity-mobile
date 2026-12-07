@@ -3781,5 +3781,28 @@
       "^(\\d+)\\s*GB(\\s*\\((?:LAN|Relay)\\))?$",
       "$1 GB$2"
     ]
-  ]
+  ],
+  "安全护栏": "Safety Guardrail",
+  "高危命令强确认闸门": "High-Risk Command Gate",
+  "拦截高危 Shell 命令并强制手动确认": "Force manual confirmation on risky shell commands",
+  "已通过本机 PreToolUse Hook 注册（仅匹配 run_command）。命中高危命令时返回 force_ask，绕过「总是允许」缓存并强制弹窗确认；永不自动放行。": "Registered via local PreToolUse hook (matcher: run_command). Returns force_ask on high-risk commands to bypass cached Always Allow approvals; never auto-allows.",
+  "默认关闭。开启后由网关向 ~/.gemini/config/hooks.json 注册轻量 PreToolUse 钩子，对 rm -rf、git push -f、DROP TABLE 等命令强制二次确认。": "Off by default. Registers a lightweight PreToolUse hook in ~/.gemini/config/hooks.json to require confirmation on commands like rm -rf, git push -f, and DROP TABLE.",
+  "默认关闭。开启后注册 PreToolUse 钩子（matcher: run_command），命中高危命令时返回 force_ask 绕过「总是允许」缓存并强制确认；永不自动放行。": "Off by default. Registers a PreToolUse hook (matcher: run_command) that returns force_ask on high-risk commands, bypassing cached Always Allow approvals; never auto-allows.",
+  "规则与生效范围": "Rules & Scope",
+  "拦截规则类别": "Rule Categories",
+  "至少保留 1 项规则；如需全部停用请直接关闭主开关。": "Keep at least 1 category enabled; use the main toggle to turn off the gate completely.",
+  "破坏性文件删除": "Destructive File Removal",
+  "Git 强推与重置": "Git Force Push & Reset",
+  "SQL 删库与清表": "Destructive SQL Statements",
+  "远程脚本管道执行": "Remote Script Pipe to Shell",
+  "磁盘与系统级命令": "Disk & System Commands",
+  "生效范围": "Project Scope",
+  "过滤模式": "Filter Mode",
+  "全部项目": "All Projects",
+  "仅选中项目": "Selected Only",
+  "排除选中项目": "Exclude Selected",
+  "支持仅对核心仓库启用或排除实验仓库；规则保存在网关本机，不写入代码库。": "Enable only for critical repos or exclude sandbox repos; rules stay in local gateway prefs without modifying repositories.",
+  "受保护的项目": "Protected Projects",
+  "跳过的项目": "Skipped Projects",
+  "正在加载项目列表…": "Loading projects…"
 }

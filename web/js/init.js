@@ -1580,6 +1580,10 @@ function initApp() {
       swarmTranslateEnabled: false,
       nextPromptEnabled: false,
       postCompactRehydrateEnabled: false,
+      dangerGateEnabled: false,
+      dangerGateCategories: [],
+      dangerGateScope: "",
+      dangerGatePaths: [],
       engineMode: "openai",
       customBaseUrl: "",
       customModel: "",
@@ -1588,6 +1592,9 @@ function initApp() {
     resolvedLangName: "",
     available: false,
     rehydrateHookInstalled: false,
+    dangerGateHookInstalled: false,
+    dangerGateProjectsCache: null,
+    dangerGateProjectsLoading: false,
     hasCustomApiKey: false,
     maskedApiKey: "",
     savedKeySlots: {},
@@ -2688,6 +2695,8 @@ function initApp() {
       }
     }
 
+    renderDangerGateWeb(p);
+
     const modelEl = document.getElementById("settings-ai-model-name");
     if (modelEl) {
       modelEl.textContent = getEngineSummaryLabelWeb();
@@ -3468,6 +3477,134 @@ function initApp() {
   document.getElementById("settings-ai-rehydrate")?.addEventListener("change", (e) => {
     window.AIAssist.patch({ postCompactRehydrateEnabled: Boolean(e.target.checked) });
   });
+
+  const DANGER_GATE_CATS = [
+    ["fs_destructive", "破坏性文件删除"],
+    ["git_force", "Git 强推与重置"],
+    ["sql_destructive", "SQL 删库与清表"],
+    ["remote_pipe_shell", "远程脚本管道执行"],
+    ["system_disk", "磁盘与系统级命令"],
+  ];
+  const dgT = (s) => (window.I18n && typeof window.I18n.t === "function" ? window.I18n.t(s) : s);
+
+  document.getElementById("settings-ai-danger-gate")?.addEventListener("change", (e) => {
+    window.AIAssist.patch({ dangerGateEnabled: Boolean(e.target.checked) });
+  });
+  document.getElementById("settings-ai-danger-gate-scope")?.addEventListener("change", (e) => {
+    const scope = String(e.target.value || "all").trim().toLowerCase();
+    const paths = Array.isArray(aiAssistState.prefs.dangerGatePaths) ? aiAssistState.prefs.dangerGatePaths : [];
+    const cats = effectiveDangerCatsWeb(aiAssistState.prefs);
+    window.AIAssist.patch({ dangerGateCategories: cats, dangerGateScope: scope, dangerGatePaths: paths });
+  });
+
+  function effectiveDangerCatsWeb(p) {
+    const raw = Array.isArray(p?.dangerGateCategories) ? p.dangerGateCategories : [];
+    return raw.length ? raw : DANGER_GATE_CATS.map(([id]) => id);
+  }
+
+  async function ensureDangerGateProjectsWeb() {
+    if (aiAssistState.dangerGateProjectsCache !== null || aiAssistState.dangerGateProjectsLoading) return;
+    aiAssistState.dangerGateProjectsLoading = true;
+    try {
+      const res = await fetch("/gateway/projects", { credentials: "same-origin" });
+      if (res.ok) {
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (Array.isArray(data?.projects) ? data.projects : []);
+        const seen = new Set();
+        aiAssistState.dangerGateProjectsCache = arr.filter((it) => it && !it.isCloud && !it.isVirtual && it.path && !seen.has(it.path) && seen.add(it.path));
+      } else {
+        aiAssistState.dangerGateProjectsCache = [];
+      }
+    } catch (_) {
+      aiAssistState.dangerGateProjectsCache = [];
+    } finally {
+      aiAssistState.dangerGateProjectsLoading = false;
+      renderDangerGateWeb(aiAssistState.prefs);
+    }
+  }
+
+  function renderDangerGateWeb(p) {
+    const chk = document.getElementById("settings-ai-danger-gate");
+    const details = document.getElementById("settings-ai-danger-gate-details");
+    const catsEl = document.getElementById("settings-ai-danger-gate-cats");
+    const scopeSel = document.getElementById("settings-ai-danger-gate-scope");
+    const projEl = document.getElementById("settings-ai-danger-gate-projects");
+    if (!chk || !details) return;
+
+    const enabled = Boolean(p?.dangerGateEnabled);
+    chk.checked = enabled;
+    details.style.display = enabled ? "flex" : "none";
+    if (!enabled) return;
+
+    const activeCats = new Set(effectiveDangerCatsWeb(p));
+    const rawScope = String(p?.dangerGateScope || "").trim().toLowerCase();
+    const scope = rawScope === "include" || rawScope === "exclude" ? rawScope : "all";
+    const selectedPaths = Array.isArray(p?.dangerGatePaths) ? p.dangerGatePaths : [];
+    if (scopeSel) scopeSel.value = scope;
+
+    if (catsEl) {
+      catsEl.textContent = "";
+      DANGER_GATE_CATS.forEach(([id, label]) => {
+        const row = document.createElement("label");
+        row.style.cssText = "display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;padding:2px 0;";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = activeCats.has(id);
+        cb.addEventListener("change", () => {
+          const next = new Set(effectiveDangerCatsWeb(aiAssistState.prefs));
+          if (cb.checked) next.add(id);
+          else if (next.size > 1) next.delete(id);
+          else { cb.checked = true; return; }
+          window.AIAssist.patch({ dangerGateCategories: Array.from(next), dangerGateScope: scope, dangerGatePaths: selectedPaths });
+        });
+        const span = document.createElement("span");
+        span.textContent = dgT(label);
+        row.appendChild(cb);
+        row.appendChild(span);
+        catsEl.appendChild(row);
+      });
+    }
+
+    if (!projEl) return;
+    if (scope === "all") {
+      projEl.style.display = "none";
+      return;
+    }
+    projEl.style.display = "flex";
+    if (aiAssistState.dangerGateProjectsCache === null) {
+      projEl.textContent = dgT("正在加载项目列表…");
+      ensureDangerGateProjectsWeb();
+      return;
+    }
+    const selSet = new Set(selectedPaths);
+    projEl.textContent = "";
+    aiAssistState.dangerGateProjectsCache.forEach((it) => {
+      const row = document.createElement("label");
+      row.style.cssText = "display:flex;align-items:center;gap:8px;padding:4px 2px;cursor:pointer;";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selSet.has(it.path);
+      cb.addEventListener("change", () => {
+        const next = new Set(Array.isArray(aiAssistState.prefs.dangerGatePaths) ? aiAssistState.prefs.dangerGatePaths : []);
+        if (cb.checked) next.add(it.path); else next.delete(it.path);
+        window.AIAssist.patch({ dangerGateCategories: Array.from(activeCats), dangerGateScope: scope, dangerGatePaths: Array.from(next) });
+      });
+      const textWrap = document.createElement("div");
+      textWrap.style.cssText = "display:flex;flex-direction:column;min-width:0;flex:1;";
+      const nameEl = document.createElement("span");
+      nameEl.style.cssText = "font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      nameEl.textContent = (it.alias && String(it.alias).trim()) || it.name || it.path;
+      const pathEl = document.createElement("span");
+      pathEl.className = "compact-subdesc";
+      pathEl.style.cssText = "font-family:monospace;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      pathEl.textContent = it.path;
+      textWrap.appendChild(nameEl);
+      textWrap.appendChild(pathEl);
+      row.appendChild(cb);
+      row.appendChild(textWrap);
+      projEl.appendChild(row);
+    });
+  }
 
   // --- AI Assist Custom Inference Channel Subpage Event Wiring (draft-only provider switch) ---
   document.getElementById("settings-ai-engine-mode")?.addEventListener("change", (e) => {

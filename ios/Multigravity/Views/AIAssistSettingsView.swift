@@ -6,6 +6,19 @@ struct AIAssistSettingsView: View {
     @State private var settings = AppSettings.shared
     @State private var showTranslationLogsSheet: Bool = false
 
+    private var dangerGateSummary: String {
+        let cats = manager.prefs.effectiveDangerGateCategories.count
+        let paths = manager.prefs.dangerGateScopePaths.count
+        switch manager.prefs.normalizedDangerGateScope {
+        case "include":
+            return "\(cats)/5 · " + String(localized: "仅 \(paths) 个项目")
+        case "exclude":
+            return "\(cats)/5 · " + String(localized: "排除 \(paths) 个项目")
+        default:
+            return "\(cats)/5 · " + String(localized: "全部项目")
+        }
+    }
+
     private var devLang: DeviceTitleTargetLanguage { manager.deviceLanguage }
 
     private var translationSectionHeader: String {
@@ -540,6 +553,48 @@ struct AIAssistSettingsView: View {
                     }
                 }
                 .disabled(settings.isDemoMode)
+            }
+
+            // MARK: - 3b. 高危命令强确认闸门 (PreToolUse Safety Gate)
+            Section(
+                header: Text(String(localized: "安全护栏")),
+                footer: Text(
+                    manager.dangerGateHookInstalled
+                        ? String(localized: "已通过本机 PreToolUse Hook 注册（仅匹配 run_command）。命中高危命令时返回 force_ask，绕过「总是允许」缓存并强制弹窗确认；永不自动放行。")
+                        : String(localized: "默认关闭。开启后由网关向 ~/.gemini/config/hooks.json 注册轻量 PreToolUse 钩子，对 rm -rf、git push -f、DROP TABLE 等命令强制二次确认。")
+                )
+            ) {
+                Toggle(isOn: Binding(
+                    get: { manager.prefs.dangerGateEnabled },
+                    set: { newVal in
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        Task { await manager.setDangerGateEnabled(newVal) }
+                    }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: "高危命令强确认闸门"))
+                        Text(String(localized: "拦截高危 Shell 命令并强制手动确认"))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .disabled(settings.isDemoMode)
+
+                if manager.prefs.dangerGateEnabled {
+                    NavigationLink {
+                        DangerGateSettingsView()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(String(localized: "规则与生效范围"))
+                            Spacer(minLength: 8)
+                            Text(dangerGateSummary)
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .disabled(settings.isDemoMode)
+                }
             }
 
             // MARK: - 4. 推理通道（翻译与提示词建议可独立选型）
@@ -1567,5 +1622,113 @@ private struct AIAssistTranslationLogsSheet: View {
             return out.string(from: d)
         }
         return iso
+    }
+}
+
+private struct DangerGateSettingsView: View {
+    @State private var manager = AIAssistManager.shared
+    @State private var settings = AppSettings.shared
+    @State private var projects: [ProjectItem] = []
+
+    private var activeCategories: [String] { manager.prefs.effectiveDangerGateCategories }
+    private var currentScope: String { manager.prefs.normalizedDangerGateScope }
+    private var selectedPaths: [String] { manager.prefs.dangerGateScopePaths }
+
+    private let categoryItems: [(id: String, title: String, subtitle: String)] = [
+        ("fs_destructive", String(localized: "破坏性文件删除"), "rm -rf, find -delete, Remove-Item -Recurse -Force"),
+        ("git_force", String(localized: "Git 强推与重置"), "git push --force/-f, reset --hard, clean -f, branch -D"),
+        ("sql_destructive", String(localized: "SQL 删库与清表"), "DROP DATABASE/TABLE, TRUNCATE, DELETE FROM"),
+        ("remote_pipe_shell", String(localized: "远程脚本管道执行"), "curl/wget ... | sh/bash/python, iwr | iex"),
+        ("system_disk", String(localized: "磁盘与系统级命令"), "mkfs, dd of=/dev/, diskutil erase, chmod -R 777 /"),
+    ]
+
+    var body: some View {
+        Form {
+            Section(
+                header: Text(String(localized: "拦截规则类别")),
+                footer: Text(String(localized: "至少保留 1 项规则；如需全部停用请直接关闭主开关。"))
+            ) {
+                ForEach(categoryItems, id: \.id) { item in
+                    let isOn = activeCategories.contains(item.id)
+                    Toggle(isOn: Binding(
+                        get: { isOn },
+                        set: { newVal in
+                            var next = activeCategories
+                            if newVal {
+                                if !next.contains(item.id) { next.append(item.id) }
+                            } else if next.count > 1 {
+                                next.removeAll { $0 == item.id }
+                            } else {
+                                return
+                            }
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            Task { await manager.setDangerGateConfig(categories: next, scope: currentScope, paths: selectedPaths) }
+                        }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title)
+                            Text(item.subtitle)
+                                .font(.caption2.monospaced())
+                                .foregroundColor(.secondary)
+                                .lineLimit(2)
+                        }
+                    }
+                }
+            }
+
+            Section(
+                header: Text(String(localized: "生效范围")),
+                footer: Text(String(localized: "支持仅对核心仓库启用或排除实验仓库；规则保存在网关本机，不写入代码库。"))
+            ) {
+                Picker(String(localized: "过滤模式"), selection: Binding(
+                    get: { currentScope },
+                    set: { newScope in
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        Task { await manager.setDangerGateConfig(categories: activeCategories, scope: newScope, paths: selectedPaths) }
+                    }
+                )) {
+                    Text(String(localized: "全部项目")).tag("all")
+                    Text(String(localized: "仅选中项目")).tag("include")
+                    Text(String(localized: "排除选中项目")).tag("exclude")
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+
+            if currentScope != "all" {
+                Section(header: Text(currentScope == "include" ? String(localized: "受保护的项目") : String(localized: "跳过的项目"))) {
+                    ForEach(projects) { item in
+                        let checked = selectedPaths.contains(item.path)
+                        Button {
+                            var next = selectedPaths
+                            if let idx = next.firstIndex(of: item.path) { next.remove(at: idx) } else { next.append(item.path) }
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            Task { await manager.setDangerGateConfig(categories: activeCategories, scope: currentScope, paths: next) }
+                        } label: {
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.displayName).foregroundColor(.primary).lineLimit(1)
+                                    Text(item.path).font(.caption2.monospaced()).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
+                                }
+                                Spacer(minLength: 8)
+                                Image(systemName: checked ? "checkmark.circle.fill" : "circle")
+                                    .foregroundColor(checked ? .accentColor : .secondary.opacity(0.5))
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .navigationTitle(String(localized: "规则与生效范围"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            guard let baseURL = settings.serverURL, !settings.isDemoMode else { return }
+            if let fetched = try? await APIClient.shared.fetchProjects(baseURL: baseURL) {
+                var seen = Set<String>()
+                projects = fetched.filter { !$0.isCloud && !$0.isVirtual && !$0.path.isEmpty && seen.insert($0.path).inserted }
+            }
+        }
     }
 }

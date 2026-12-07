@@ -40,8 +40,12 @@ type AIAssistPrefs struct {
 	FocusTranslateEnabled        bool   `json:"focusTranslateEnabled"`
 	StepDetailTranslateEnabled   bool   `json:"stepDetailTranslateEnabled"`
 	SwarmTranslateEnabled        bool   `json:"swarmTranslateEnabled"`
-	NextPromptEnabled            bool   `json:"nextPromptEnabled"`
-	PostCompactRehydrateEnabled  bool   `json:"postCompactRehydrateEnabled"`
+	NextPromptEnabled            bool     `json:"nextPromptEnabled"`
+	PostCompactRehydrateEnabled  bool     `json:"postCompactRehydrateEnabled"`
+	DangerGateEnabled            bool     `json:"dangerGateEnabled"`
+	DangerGateCategories         []string `json:"dangerGateCategories,omitempty"` // empty = all built-in categories enabled
+	DangerGateScope              string   `json:"dangerGateScope,omitempty"`      // ""/"all", "include", "exclude"
+	DangerGatePaths              []string `json:"dangerGatePaths,omitempty"`      // normalized absolute workspace root paths
 
 	EngineMode    string `json:"engineMode,omitempty"`    // ""/"openai" (default custom API), "gemini", "anthropic", or explicit "builtin"
 	CustomBaseURL string `json:"customBaseUrl,omitempty"` // Optional custom endpoint URL
@@ -62,8 +66,12 @@ type AIAssistPrefsPatch struct {
 	FocusTranslateEnabled        *bool   `json:"focusTranslateEnabled,omitempty"`
 	StepDetailTranslateEnabled   *bool   `json:"stepDetailTranslateEnabled,omitempty"`
 	SwarmTranslateEnabled        *bool   `json:"swarmTranslateEnabled,omitempty"`
-	NextPromptEnabled            *bool   `json:"nextPromptEnabled,omitempty"`
-	PostCompactRehydrateEnabled  *bool   `json:"postCompactRehydrateEnabled,omitempty"`
+	NextPromptEnabled            *bool     `json:"nextPromptEnabled,omitempty"`
+	PostCompactRehydrateEnabled  *bool     `json:"postCompactRehydrateEnabled,omitempty"`
+	DangerGateEnabled            *bool     `json:"dangerGateEnabled,omitempty"`
+	DangerGateCategories         *[]string `json:"dangerGateCategories,omitempty"`
+	DangerGateScope              *string   `json:"dangerGateScope,omitempty"`
+	DangerGatePaths              *[]string `json:"dangerGatePaths,omitempty"`
 
 	EngineMode     *string `json:"engineMode,omitempty"`
 	CustomBaseURL  *string `json:"customBaseUrl,omitempty"`
@@ -116,8 +124,9 @@ type AIAssistStatusResponse struct {
 	ModelName              string        `json:"modelName"`
 	ResolvedLang           string        `json:"resolvedLang"`
 	ResolvedLangName       string        `json:"resolvedLangName"`
-	Available              bool          `json:"available"`
-	RehydrateHookInstalled bool          `json:"rehydrateHookInstalled"`
+	Available               bool          `json:"available"`
+	RehydrateHookInstalled  bool          `json:"rehydrateHookInstalled"`
+	DangerGateHookInstalled bool          `json:"dangerGateHookInstalled"`
 
 	HasCustomAPIKey            bool                             `json:"hasCustomApiKey"`
 	MaskedAPIKey               string                           `json:"maskedApiKey,omitempty"`
@@ -316,7 +325,24 @@ func defaultEnvAIAssistAPIKey() string {
 }
 
 func aiAssistPrefsFilePath() string {
+	if override := strings.TrimSpace(os.Getenv("MGY_AI_ASSIST_PREFS_PATH")); override != "" {
+		return override
+	}
 	return filepath.Join(config.GetDataDir(), "ai_assist_prefs.json")
+}
+
+func cloneAIAssistPrefs(p AIAssistPrefs) AIAssistPrefs {
+	if len(p.DangerGateCategories) > 0 {
+		cp := make([]string, len(p.DangerGateCategories))
+		copy(cp, p.DangerGateCategories)
+		p.DangerGateCategories = cp
+	}
+	if len(p.DangerGatePaths) > 0 {
+		cp := make([]string, len(p.DangerGatePaths))
+		copy(cp, p.DangerGatePaths)
+		p.DangerGatePaths = cp
+	}
+	return p
 }
 
 func sanitizeAIAssistEngineProfile(raw AIAssistEngineProfile) (AIAssistEngineProfile, bool) {
@@ -615,6 +641,18 @@ func applyAIAssistPrefsPatch(dst *AIAssistPrefs, keys map[string]string, profile
 	if patch.PostCompactRehydrateEnabled != nil {
 		dst.PostCompactRehydrateEnabled = *patch.PostCompactRehydrateEnabled
 	}
+	if patch.DangerGateEnabled != nil {
+		dst.DangerGateEnabled = *patch.DangerGateEnabled
+	}
+	if patch.DangerGateCategories != nil {
+		dst.DangerGateCategories = sanitizeDangerGateCategories(*patch.DangerGateCategories)
+	}
+	if patch.DangerGateScope != nil {
+		dst.DangerGateScope = normalizeDangerGateScope(*patch.DangerGateScope)
+	}
+	if patch.DangerGatePaths != nil {
+		dst.DangerGatePaths = sanitizeDangerGatePaths(*patch.DangerGatePaths)
+	}
 
 	enginePatchTouched := patch.EngineMode != nil || patch.CustomBaseURL != nil || patch.CustomModel != nil || patch.CustomAPIKey != nil
 	if enginePatchTouched {
@@ -785,7 +823,7 @@ func (s *aiAssistPrefsStore) Get() AIAssistPrefs {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.ensureLoadedLocked()
-	return s.prefs
+	return cloneAIAssistPrefs(s.prefs)
 }
 
 func (s *aiAssistPrefsStore) GetWithSecret() (AIAssistPrefs, string, map[string]string) {
@@ -803,7 +841,7 @@ func (s *aiAssistPrefsStore) GetWithSecret() (AIAssistPrefs, string, map[string]
 			maskedSlots[slot] = m
 		}
 	}
-	return s.prefs, activeKey, maskedSlots
+	return cloneAIAssistPrefs(s.prefs), activeKey, maskedSlots
 }
 
 func (s *aiAssistPrefsStore) GetProfiles() (providerProfiles, nextPromptProviderProfiles, slotProfiles map[string]AIAssistEngineProfile) {
@@ -843,7 +881,7 @@ func (s *aiAssistPrefsStore) Update(patch AIAssistPrefsPatch) (AIAssistPrefs, er
 	} else {
 		s.prefs.TitleTranslateEnabledAt = ""
 	}
-	out := s.prefs
+	out := cloneAIAssistPrefs(s.prefs)
 
 	if err := s.saveLocked(); err != nil {
 		return out, err
@@ -921,7 +959,8 @@ func (p *Proxy) buildAIAssistStatus(r *http.Request) AIAssistStatusResponse {
 		ResolvedLang:                resolvedLang,
 		ResolvedLangName:            resolvedLangName,
 		Available:                   p.IsAIAssistAvailable(),
-		RehydrateHookInstalled:      IsPostCompactRehydrateHookInstalled(),
+		RehydrateHookInstalled:       IsPostCompactRehydrateHookInstalled(),
+		DangerGateHookInstalled:      IsDangerGateHookInstalled(),
 		HasCustomAPIKey:             strings.TrimSpace(apiKey) != "",
 		MaskedAPIKey:                maskSecretAPIKey(apiKey),
 		SavedKeySlots:               maskedSlots,
@@ -1039,6 +1078,18 @@ func (p *Proxy) HandleAIAssistPrefs(w http.ResponseWriter, r *http.Request) {
 				if updated.PostCompactRehydrateEnabled {
 					f := false
 					_, _ = p.aiAssistPrefs.Update(AIAssistPrefsPatch{PostCompactRehydrateEnabled: &f})
+					writeJSONError(w, "failed to configure hooks.json: "+hErr.Error(), http.StatusInternalServerError)
+					return
+				}
+			}
+		}
+		// Sync ~/.gemini/config/hooks.json whenever DangerGateEnabled is explicitly updated.
+		if patch.DangerGateEnabled != nil {
+			if hErr := SyncDangerGateHook(updated.DangerGateEnabled); hErr != nil {
+				slog.Warn("[AIAssist] Failed to sync danger command gate hook", "enabled", updated.DangerGateEnabled, "err", hErr)
+				if updated.DangerGateEnabled {
+					f := false
+					_, _ = p.aiAssistPrefs.Update(AIAssistPrefsPatch{DangerGateEnabled: &f})
 					writeJSONError(w, "failed to configure hooks.json: "+hErr.Error(), http.StatusInternalServerError)
 					return
 				}

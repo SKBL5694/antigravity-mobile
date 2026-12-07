@@ -3781,5 +3781,28 @@
       "^(\\d+)\\s*GB(\\s*\\((?:LAN|Relay)\\))?$",
       "$1 GB$2"
     ]
-  ]
+  ],
+  "安全护栏": "Hàng rào an toàn",
+  "高危命令强确认闸门": "Cổng xác nhận lệnh rủi ro cao",
+  "拦截高危 Shell 命令并强制手动确认": "Bắt buộc xác nhận thủ công với lệnh shell rủi ro",
+  "已通过本机 PreToolUse Hook 注册（仅匹配 run_command）。命中高危命令时返回 force_ask，绕过「总是允许」缓存并强制弹窗确认；永不自动放行。": "Đã đăng ký qua PreToolUse hook cục bộ (matcher: run_command). Trả về force_ask khi gặp lệnh nguy hiểm để bỏ qua bộ đệm Luôn cho phép; không bao giờ tự cho phép.",
+  "默认关闭。开启后由网关向 ~/.gemini/config/hooks.json 注册轻量 PreToolUse 钩子，对 rm -rf、git push -f、DROP TABLE 等命令强制二次确认。": "Mặc định tắt. Khi bật sẽ đăng ký hook PreToolUse nhẹ trong ~/.gemini/config/hooks.json để yêu cầu xác nhận với rm -rf, git push -f, DROP TABLE, v.v.",
+  "默认关闭。开启后注册 PreToolUse 钩子（matcher: run_command），命中高危命令时返回 force_ask 绕过「总是允许」缓存并强制确认；永不自动放行。": "Mặc định tắt. Đăng ký hook PreToolUse (matcher: run_command) trả về force_ask cho lệnh rủi ro, bỏ qua bộ đệm Luôn cho phép; không bao giờ tự cho phép.",
+  "规则与生效范围": "Quy tắc & phạm vi",
+  "拦截规则类别": "Nhóm quy tắc",
+  "至少保留 1 项规则；如需全部停用请直接关闭主开关。": "Giữ ít nhất 1 nhóm được bật; dùng công tắc chính để tắt hoàn toàn.",
+  "破坏性文件删除": "Xóa tệp có tính phá hủy",
+  "Git 强推与重置": "Git force push & reset",
+  "SQL 删库与清表": "Lệnh SQL xóa bảng/CSDL",
+  "远程脚本管道执行": "Chạy script từ xa qua pipe",
+  "磁盘与系统级命令": "Lệnh đĩa & hệ thống",
+  "生效范围": "Phạm vi dự án",
+  "过滤模式": "Chế độ lọc",
+  "全部项目": "Tất cả dự án",
+  "仅选中项目": "Chỉ dự án đã chọn",
+  "排除选中项目": "Loại trừ dự án đã chọn",
+  "支持仅对核心仓库启用或排除实验仓库；规则保存在网关本机，不写入代码库。": "Có thể chỉ bật cho kho quan trọng hoặc loại trừ kho thử nghiệm; quy tắc lưu tại gateway cục bộ, không ghi vào kho mã.",
+  "受保护的项目": "Dự án được bảo vệ",
+  "跳过的项目": "Dự án bỏ qua",
+  "正在加载项目列表…": "Đang tải danh sách dự án…"
 }

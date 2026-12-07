@@ -79,6 +79,10 @@ public struct AIAssistPrefsPayload: Codable, Equatable, Sendable {
     public var swarmTranslateEnabled: Bool
     public var nextPromptEnabled: Bool
     public var postCompactRehydrateEnabled: Bool
+    public var dangerGateEnabled: Bool
+    public var dangerGateCategories: [String]?
+    public var dangerGateScope: String?
+    public var dangerGatePaths: [String]?
     public var engineMode: String?
     public var customBaseUrl: String?
     public var customModel: String?
@@ -97,6 +101,10 @@ public struct AIAssistPrefsPayload: Codable, Equatable, Sendable {
         swarmTranslateEnabled: false,
         nextPromptEnabled: false,
         postCompactRehydrateEnabled: false,
+        dangerGateEnabled: false,
+        dangerGateCategories: nil,
+        dangerGateScope: nil,
+        dangerGatePaths: nil,
         engineMode: nil,
         customBaseUrl: nil,
         customModel: nil,
@@ -116,6 +124,10 @@ public struct AIAssistPrefsPayload: Codable, Equatable, Sendable {
         swarmTranslateEnabled: Bool = false,
         nextPromptEnabled: Bool = false,
         postCompactRehydrateEnabled: Bool = false,
+        dangerGateEnabled: Bool = false,
+        dangerGateCategories: [String]? = nil,
+        dangerGateScope: String? = nil,
+        dangerGatePaths: [String]? = nil,
         engineMode: String? = nil,
         customBaseUrl: String? = nil,
         customModel: String? = nil,
@@ -133,6 +145,10 @@ public struct AIAssistPrefsPayload: Codable, Equatable, Sendable {
         self.swarmTranslateEnabled = swarmTranslateEnabled
         self.nextPromptEnabled = nextPromptEnabled
         self.postCompactRehydrateEnabled = postCompactRehydrateEnabled
+        self.dangerGateEnabled = dangerGateEnabled
+        self.dangerGateCategories = dangerGateCategories
+        self.dangerGateScope = dangerGateScope
+        self.dangerGatePaths = dangerGatePaths
         self.engineMode = engineMode
         self.customBaseUrl = customBaseUrl
         self.customModel = customModel
@@ -146,6 +162,7 @@ public struct AIAssistPrefsPayload: Codable, Equatable, Sendable {
         case chapterTitleTranslateEnabled
         case stepPlanTranslateEnabled, focusTranslateEnabled, stepDetailTranslateEnabled, swarmTranslateEnabled
         case nextPromptEnabled, postCompactRehydrateEnabled
+        case dangerGateEnabled, dangerGateCategories, dangerGateScope, dangerGatePaths
         case engineMode, customBaseUrl, customModel
         case nextPromptEngineMode, nextPromptCustomBaseUrl, nextPromptCustomModel
     }
@@ -162,12 +179,41 @@ public struct AIAssistPrefsPayload: Codable, Equatable, Sendable {
         self.swarmTranslateEnabled = try c.decodeIfPresent(Bool.self, forKey: .swarmTranslateEnabled) ?? false
         self.nextPromptEnabled = try c.decodeIfPresent(Bool.self, forKey: .nextPromptEnabled) ?? false
         self.postCompactRehydrateEnabled = try c.decodeIfPresent(Bool.self, forKey: .postCompactRehydrateEnabled) ?? false
+        self.dangerGateEnabled = try c.decodeIfPresent(Bool.self, forKey: .dangerGateEnabled) ?? false
+        self.dangerGateCategories = try c.decodeIfPresent([String].self, forKey: .dangerGateCategories)
+        self.dangerGateScope = try c.decodeIfPresent(String.self, forKey: .dangerGateScope)
+        self.dangerGatePaths = try c.decodeIfPresent([String].self, forKey: .dangerGatePaths)
         self.engineMode = try c.decodeIfPresent(String.self, forKey: .engineMode)
         self.customBaseUrl = try c.decodeIfPresent(String.self, forKey: .customBaseUrl)
         self.customModel = try c.decodeIfPresent(String.self, forKey: .customModel)
         self.nextPromptEngineMode = try c.decodeIfPresent(String.self, forKey: .nextPromptEngineMode)
         self.nextPromptCustomBaseUrl = try c.decodeIfPresent(String.self, forKey: .nextPromptCustomBaseUrl)
         self.nextPromptCustomModel = try c.decodeIfPresent(String.self, forKey: .nextPromptCustomModel)
+    }
+
+    public static let allDangerGateCategories = [
+        "fs_destructive",
+        "git_force",
+        "sql_destructive",
+        "remote_pipe_shell",
+        "system_disk",
+    ]
+
+    public var effectiveDangerGateCategories: [String] {
+        if let cats = dangerGateCategories, !cats.isEmpty { return cats }
+        return Self.allDangerGateCategories
+    }
+
+    public var normalizedDangerGateScope: String {
+        switch (dangerGateScope ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "include": return "include"
+        case "exclude": return "exclude"
+        default: return "all"
+        }
+    }
+
+    public var dangerGateScopePaths: [String] {
+        dangerGatePaths ?? []
     }
 
     /// Unified "实时状态翻译" toggle combining live focus status + step plan checklist.
@@ -271,6 +317,7 @@ public struct AIAssistStatusPayload: Codable, Equatable, Sendable {
     public let resolvedLangName: String?
     public let available: Bool?
     public let rehydrateHookInstalled: Bool?
+    public let dangerGateHookInstalled: Bool?
     public let hasCustomApiKey: Bool?
     public let maskedApiKey: String?
     public let savedKeySlots: [String: String]?
@@ -531,6 +578,7 @@ public final class AIAssistManager {
     public private(set) var isAvailable: Bool = true
     public private(set) var isNextPromptAvailable: Bool = true
     public private(set) var rehydrateHookInstalled: Bool = false
+    public private(set) var dangerGateHookInstalled: Bool = false
     public private(set) var hasCustomApiKey: Bool = false
     public private(set) var maskedApiKey: String = ""
     public private(set) var savedKeySlots: [String: String] = [:]
@@ -752,6 +800,7 @@ public final class AIAssistManager {
         isAvailable = true
         isNextPromptAvailable = true
         rehydrateHookInstalled = false
+        dangerGateHookInstalled = false
         hasCustomApiKey = false
         maskedApiKey = ""
         savedKeySlots = [:]
@@ -837,6 +886,7 @@ public final class AIAssistManager {
         self.isAvailable = status.available ?? true
         self.isNextPromptAvailable = status.nextPromptAvailable ?? self.isAvailable
         self.rehydrateHookInstalled = status.rehydrateHookInstalled ?? status.prefs.postCompactRehydrateEnabled
+        self.dangerGateHookInstalled = status.dangerGateHookInstalled ?? status.prefs.dangerGateEnabled
         self.hasCustomApiKey = status.hasCustomApiKey ?? false
         self.maskedApiKey = status.maskedApiKey ?? ""
         if let slots = status.savedKeySlots {
@@ -1693,6 +1743,31 @@ public final class AIAssistManager {
         var next = prefs
         next.postCompactRehydrateEnabled = enabled
         await patchPrefs(optimistic: next, previous: prev, body: ["postCompactRehydrateEnabled": enabled])
+    }
+
+    public func setDangerGateEnabled(_ enabled: Bool) async {
+        let prev = prefs
+        var next = prefs
+        next.dangerGateEnabled = enabled
+        await patchPrefs(optimistic: next, previous: prev, body: ["dangerGateEnabled": enabled])
+    }
+
+    public func setDangerGateConfig(categories: [String], scope: String, paths: [String]) async {
+        let normalizedScope = (scope == "include" || scope == "exclude") ? scope : "all"
+        let prev = prefs
+        var next = prefs
+        next.dangerGateCategories = categories.count == AIAssistPrefsPayload.allDangerGateCategories.count ? nil : categories
+        next.dangerGateScope = normalizedScope == "all" ? nil : normalizedScope
+        next.dangerGatePaths = paths.isEmpty ? nil : paths
+        await patchPrefs(
+            optimistic: next,
+            previous: prev,
+            body: [
+                "dangerGateCategories": categories,
+                "dangerGateScope": normalizedScope,
+                "dangerGatePaths": paths,
+            ]
+        )
     }
 
     /// Saves custom engine mode / endpoint / model / API key, optionally running a live connectivity check.

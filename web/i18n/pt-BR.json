@@ -3781,5 +3781,28 @@
       "^(\\d+)\\s*GB(\\s*\\((?:LAN|Relay)\\))?$",
       "$1 GB$2"
     ]
-  ]
+  ],
+  "安全护栏": "Proteção de segurança",
+  "高危命令强确认闸门": "Bloqueio de comandos de alto risco",
+  "拦截高危 Shell 命令并强制手动确认": "Exige confirmação manual em comandos shell arriscados",
+  "已通过本机 PreToolUse Hook 注册（仅匹配 run_command）。命中高危命令时返回 force_ask，绕过「总是允许」缓存并强制弹窗确认；永不自动放行。": "Registrado via hook PreToolUse local (matcher: run_command). Retorna force_ask em comandos de alto risco, ignorando o cache de Sempre permitir; nunca aprova automaticamente.",
+  "默认关闭。开启后由网关向 ~/.gemini/config/hooks.json 注册轻量 PreToolUse 钩子，对 rm -rf、git push -f、DROP TABLE 等命令强制二次确认。": "Desativado por padrão. Registra um hook PreToolUse leve em ~/.gemini/config/hooks.json para exigir confirmação em comandos como rm -rf, git push -f e DROP TABLE.",
+  "默认关闭。开启后注册 PreToolUse 钩子（matcher: run_command），命中高危命令时返回 force_ask 绕过「总是允许」缓存并强制确认；永不自动放行。": "Desativado por padrão. Registra um hook PreToolUse (matcher: run_command) que retorna force_ask em comandos de alto risco; nunca aprova automaticamente.",
+  "规则与生效范围": "Regras e escopo",
+  "拦截规则类别": "Categorias de regras",
+  "至少保留 1 项规则；如需全部停用请直接关闭主开关。": "Mantenha ao menos 1 categoria ativa; use a chave principal para desativar tudo.",
+  "破坏性文件删除": "Exclusão destrutiva de arquivos",
+  "Git 强推与重置": "Git force push e reset",
+  "SQL 删库与清表": "SQL destrutivo",
+  "远程脚本管道执行": "Pipe de script remoto para shell",
+  "磁盘与系统级命令": "Comandos de disco e sistema",
+  "生效范围": "Escopo de projetos",
+  "过滤模式": "Modo de filtro",
+  "全部项目": "Todos os projetos",
+  "仅选中项目": "Apenas selecionados",
+  "排除选中项目": "Excluir selecionados",
+  "支持仅对核心仓库启用或排除实验仓库；规则保存在网关本机，不写入代码库。": "Ative apenas em repositórios críticos ou exclua sandboxes; as regras ficam apenas no gateway local.",
+  "受保护的项目": "Projetos protegidos",
+  "跳过的项目": "Projetos ignorados",
+  "正在加载项目列表…": "Carregando projetos…"
 }

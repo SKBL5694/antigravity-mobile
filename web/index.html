@@ -1199,6 +1199,30 @@
             </div>
             <div class="settings-note" style="margin: 6px 4px 14px;">在本机 ~/.gemini/config/hooks.json 注册轻量原生 Hook；触发 /compact 或自动压缩后，下一次调用前自动回灌近期需求与改动文件（仅注入一次，不额外消耗模型调用）。</div>
 
+            <div class="quota-section-header" style="margin: 6px 4px 6px;">安全护栏</div>
+            <div class="ios-grouped-section compact-subpanel">
+              <label class="ios-cell between compact-subcell-page" for="settings-ai-danger-gate" style="cursor: pointer;">
+                <div class="compact-subtext">
+                  <span class="cell-label">高危命令强确认闸门</span>
+                  <span id="settings-ai-danger-gate-desc" class="compact-subdesc">拦截高危 Shell 命令并强制手动确认</span>
+                </div>
+                <input type="checkbox" id="settings-ai-danger-gate" class="ios-switch-input" />
+              </label>
+              <div id="settings-ai-danger-gate-details" style="display: none; flex-direction: column;">
+                <div id="settings-ai-danger-gate-cats" class="compact-subcell-page" style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; padding-bottom: 8px;"></div>
+                <div class="ios-cell between">
+                  <span id="settings-ai-danger-gate-scope-label" class="cell-label">生效范围</span>
+                  <select id="settings-ai-danger-gate-scope" class="ai-engine-select" aria-labelledby="settings-ai-danger-gate-scope-label">
+                    <option value="all">全部项目</option>
+                    <option value="include">仅选中项目</option>
+                    <option value="exclude">排除选中项目</option>
+                  </select>
+                </div>
+                <div id="settings-ai-danger-gate-projects" class="compact-subcell-page" style="display: none; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; padding-top: 6px; padding-bottom: 10px;"></div>
+              </div>
+            </div>
+            <div class="settings-note" style="margin: 6px 4px 14px;">默认关闭。开启后注册 PreToolUse 钩子（matcher: run_command），命中高危命令时返回 force_ask 绕过「总是允许」缓存并强制确认；永不自动放行。</div>
+
             <div class="quota-section-header" style="margin: 6px 4px 6px;">推理通道</div>
             <div class="ios-grouped-section">
               <button id="btn-open-ai-assist-engine" class="ios-cell-button between settings-nav-row" type="button">

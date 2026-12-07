@@ -93,10 +93,16 @@ func normalizeTopLevelCommand(arg string) string {
 }
 
 func main() {
-	// Fast-path: Antigravity PreInvocation hook (`mgy rehydrate-hook`) must emit pure JSON on stdout
-	// with zero console initialization or banner noise.
+	// Fast-path: Antigravity lifecycle hooks (`mgy rehydrate-hook`, `mgy danger-gate-hook`)
+	// must emit pure JSON on stdout with zero console initialization or banner noise.
 	if len(os.Args) >= 2 && os.Args[1] == "rehydrate-hook" {
 		if err := proxy.RunRehydrateHook(os.Stdin, os.Stdout); err != nil {
+			_, _ = io.WriteString(os.Stdout, "{}\n")
+		}
+		return
+	}
+	if len(os.Args) >= 2 && os.Args[1] == "danger-gate-hook" {
+		if err := proxy.RunDangerGateHook(os.Stdin, os.Stdout); err != nil {
 			_, _ = io.WriteString(os.Stdout, "{}\n")
 		}
 		return

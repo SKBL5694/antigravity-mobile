@@ -3781,5 +3781,28 @@
       "^(\\d+)\\s*GB(\\s*\\((?:LAN|Relay)\\))?$",
       "$1 GB$2"
     ]
-  ]
+  ],
+  "安全护栏": "Güvenlik Koruması",
+  "高危命令强确认闸门": "Yüksek Riskli Komut Kapısı",
+  "拦截高危 Shell 命令并强制手动确认": "Riskli kabuk komutlarında manuel onay zorunlu kılar",
+  "已通过本机 PreToolUse Hook 注册（仅匹配 run_command）。命中高危命令时返回 force_ask，绕过「总是允许」缓存并强制弹窗确认；永不自动放行。": "Yerel PreToolUse hook (matcher: run_command) olarak kayıtlı. Yüksek riskli komutlarda force_ask döndürerek önbellekli onayları atlar; asla otomatik izin vermez.",
+  "默认关闭。开启后由网关向 ~/.gemini/config/hooks.json 注册轻量 PreToolUse 钩子，对 rm -rf、git push -f、DROP TABLE 等命令强制二次确认。": "Varsayılan olarak kapalıdır. rm -rf, git push -f ve DROP TABLE gibi komutlarda onay istemek için ~/.gemini/config/hooks.json dosyasına hafif bir PreToolUse kancası kaydeder.",
+  "默认关闭。开启后注册 PreToolUse 钩子（matcher: run_command），命中高危命令时返回 force_ask 绕过「总是允许」缓存并强制确认；永不自动放行。": "Varsayılan kapalı. PreToolUse kancası (matcher: run_command) kaydeder; riskli komutlarda force_ask ile önbellekli onayları atlar, asla otomatik izin vermez.",
+  "规则与生效范围": "Kurallar ve Kapsam",
+  "拦截规则类别": "Kural Kategorileri",
+  "至少保留 1 项规则；如需全部停用请直接关闭主开关。": "En az 1 kategori etkin kalmalıdır; tamamen kapatmak için ana anahtarı kullanın.",
+  "破坏性文件删除": "Yıkıcı Dosya Silme",
+  "Git 强推与重置": "Git Zorla Gönderme ve Sıfırlama",
+  "SQL 删库与清表": "Yıkıcı SQL Komutları",
+  "远程脚本管道执行": "Uzak Betiği Kabuğa Aktarma",
+  "磁盘与系统级命令": "Disk ve Sistem Komutları",
+  "生效范围": "Proje Kapsamı",
+  "过滤模式": "Filtre Modu",
+  "全部项目": "Tüm Projeler",
+  "仅选中项目": "Yalnızca Seçilenler",
+  "排除选中项目": "Seçilenleri Hariç Tut",
+  "支持仅对核心仓库启用或排除实验仓库；规则保存在网关本机，不写入代码库。": "Yalnızca kritik depolarda etkinleştirin veya deneme depolarını hariç tutun; kurallar depolara yazılmadan yerel ağ geçidinde tutulur.",
+  "受保护的项目": "Korunan Projeler",
+  "跳过的项目": "Atlanan Projeler",
+  "正在加载项目列表…": "Projeler yükleniyor…"
 }
