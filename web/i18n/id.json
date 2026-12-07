@@ -3781,5 +3781,19 @@
       "^(\\d+)\\s*GB(\\s*\\((?:LAN|Relay)\\))?$",
       "$1 GB$2"
     ]
-  ]
+  ],
+  "生命周期 Hooks": "Hook siklus hidup",
+  "查看与启停": "Lihat & alihkan",
+  "工作区筛选": "Filter workspace",
+  "仅全局": "Hanya global",
+  "刷新 Hooks 列表": "Muat ulang Hooks",
+  "为保障本机安全，移动端仅支持查看与启停已有 Hook，不支持远程修改 Shell 命令；凭据参数已自动脱敏。": "Demi keamanan host, klien hanya dapat melihat dan mengaktifkan/menonaktifkan hook yang ada; pengeditan perintah shell jarak jauh dinonaktifkan dan kredensial disamarkan.",
+  "全局 Hooks": "Hook global",
+  "项目 Hooks": "Hook proyek",
+  "正在加载 Hooks…": "Memuat hooks…",
+  "未配置全局 Hook": "Belum ada hook global",
+  "当前项目未发现 .agents/hooks.json": ".agents/hooks.json tidak ditemukan di proyek ini",
+  "网关暂不支持 Hooks 查看接口": "Gateway belum mendukung endpoint hooks",
+  "切换 Hook 状态失败": "Gagal mengubah status hook",
+  "条命令预览": "pratinjau perintah"
 }

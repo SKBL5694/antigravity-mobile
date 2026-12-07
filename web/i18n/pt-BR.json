@@ -3781,5 +3781,19 @@
       "^(\\d+)\\s*GB(\\s*\\((?:LAN|Relay)\\))?$",
       "$1 GB$2"
     ]
-  ]
+  ],
+  "生命周期 Hooks": "Hooks de ciclo de vida",
+  "查看与启停": "Ver e alternar",
+  "工作区筛选": "Filtrar workspace",
+  "仅全局": "Apenas globais",
+  "刷新 Hooks 列表": "Atualizar Hooks",
+  "为保障本机安全，移动端仅支持查看与启停已有 Hook，不支持远程修改 Shell 命令；凭据参数已自动脱敏。": "Para segurança do host, o app apenas visualiza e ativa/desativa hooks existentes; a edição remota de comandos shell é desativada e credenciais são ocultadas.",
+  "全局 Hooks": "Hooks globais",
+  "项目 Hooks": "Hooks do projeto",
+  "正在加载 Hooks…": "Carregando hooks…",
+  "未配置全局 Hook": "Nenhum hook global configurado",
+  "当前项目未发现 .agents/hooks.json": "Nenhum .agents/hooks.json neste projeto",
+  "网关暂不支持 Hooks 查看接口": "O gateway ainda não suporta o endpoint de hooks",
+  "切换 Hook 状态失败": "Falha ao alternar hook",
+  "条命令预览": "comando(s)"
 }

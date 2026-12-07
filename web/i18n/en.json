@@ -3781,5 +3781,19 @@
       "^(\\d+)\\s*GB(\\s*\\((?:LAN|Relay)\\))?$",
       "$1 GB$2"
     ]
-  ]
+  ],
+  "生命周期 Hooks": "Lifecycle Hooks",
+  "查看与启停": "Inspect & toggle",
+  "工作区筛选": "Workspace Filter",
+  "仅全局": "Global Only",
+  "刷新 Hooks 列表": "Refresh Hooks",
+  "为保障本机安全，移动端仅支持查看与启停已有 Hook，不支持远程修改 Shell 命令；凭据参数已自动脱敏。": "For host security, mobile only inspects and toggles existing hooks—editing shell commands remotely is disabled, and credential arguments are redacted.",
+  "全局 Hooks": "Global Hooks",
+  "项目 Hooks": "Workspace Hooks",
+  "正在加载 Hooks…": "Loading hooks…",
+  "未配置全局 Hook": "No global hooks configured",
+  "当前项目未发现 .agents/hooks.json": "No .agents/hooks.json found in this project",
+  "网关暂不支持 Hooks 查看接口": "Gateway does not support the hooks endpoint yet",
+  "切换 Hook 状态失败": "Failed to toggle hook",
+  "条命令预览": "handler(s) preview"
 }

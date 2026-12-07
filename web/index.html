@@ -1196,6 +1196,13 @@
                 </div>
                 <input type="checkbox" id="settings-ai-rehydrate" class="ios-switch-input" />
               </label>
+              <button id="btn-open-lifecycle-hooks" class="ios-cell-button between settings-nav-row" type="button">
+                <span class="cell-label">生命周期 Hooks</span>
+                <span class="settings-nav-trailing">
+                  <span class="cell-value">查看与启停</span>
+                  <svg class="settings-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </span>
+              </button>
             </div>
             <div class="settings-note" style="margin: 6px 4px 14px;">在本机 ~/.gemini/config/hooks.json 注册轻量原生 Hook；触发 /compact 或自动压缩后，下一次调用前自动回灌近期需求与改动文件（仅注入一次，不额外消耗模型调用）。</div>
 
@@ -1224,6 +1231,27 @@
             </div>
             <div id="settings-ai-engine-footer" class="settings-note" style="margin: 6px 4px 14px;" data-i18n-skip="1">请点进上方配置自有 API Key 后使用智能翻译；除非手动选择 Antigravity 内置通道，否则不会使用内置接口。</div>
           </div>
+          <div id="settings-sub-hooks" class="hidden">
+            <div class="ios-grouped-section">
+              <div class="ios-cell between">
+                <span id="settings-hooks-ws-label" class="cell-label">工作区筛选</span>
+                <select id="settings-hooks-workspace" class="ai-engine-select" aria-labelledby="settings-hooks-ws-label"></select>
+              </div>
+              <button id="btn-settings-hooks-refresh" class="ios-cell-button" type="button">
+                <span>刷新 Hooks 列表</span>
+              </button>
+            </div>
+            <div class="settings-note" style="margin: 6px 4px 12px;">为保障本机安全，移动端仅支持查看与启停已有 Hook，不支持远程修改 Shell 命令；凭据参数已自动脱敏。</div>
+            <div id="settings-hooks-error" class="settings-note" style="display: none; color: #d97706; margin: 4px 4px 10px;"></div>
+            <div class="quota-section-header" style="margin: 8px 4px 6px;">全局 Hooks</div>
+            <div id="settings-hooks-global-list" class="ios-grouped-section"></div>
+            <div id="settings-hooks-global-path" class="settings-note" style="font-family: monospace; margin: 4px 4px 12px;" data-i18n-skip="1"></div>
+            <div id="settings-hooks-ws-section" style="display: none;">
+              <div class="quota-section-header" style="margin: 8px 4px 6px;">项目 Hooks</div>
+              <div id="settings-hooks-ws-list" class="ios-grouped-section"></div>
+            </div>
+          </div>
+
           <div id="settings-sub-ai-assist-engine" class="hidden">
             <div class="quota-section-header" style="margin: 6px 4px 6px;">服务商协议</div>
             <div class="ios-grouped-section">

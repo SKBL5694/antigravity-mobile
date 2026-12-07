@@ -3781,5 +3781,19 @@
       "^(\\d+)\\s*GB(\\s*\\((?:LAN|Relay)\\))?$",
       "$1 GB$2"
     ]
-  ]
+  ],
+  "生命周期 Hooks": "Lifecycle Hooks",
+  "查看与启停": "Xem & bật/tắt",
+  "工作区筛选": "Lọc workspace",
+  "仅全局": "Chỉ toàn cục",
+  "刷新 Hooks 列表": "Làm mới Hooks",
+  "为保障本机安全，移动端仅支持查看与启停已有 Hook，不支持远程修改 Shell 命令；凭据参数已自动脱敏。": "Để bảo mật máy chủ, thiết bị di động chỉ xem và bật/tắt hook có sẵn; không cho phép sửa lệnh shell từ xa và tự động ẩn thông tin xác thực.",
+  "全局 Hooks": "Hooks toàn cục",
+  "项目 Hooks": "Hooks dự án",
+  "正在加载 Hooks…": "Đang tải Hooks…",
+  "未配置全局 Hook": "Chưa có hook toàn cục",
+  "当前项目未发现 .agents/hooks.json": "Không thấy .agents/hooks.json trong dự án này",
+  "网关暂不支持 Hooks 查看接口": "Gateway chưa hỗ trợ API xem hooks",
+  "切换 Hook 状态失败": "Không thể chuyển trạng thái hook",
+  "条命令预览": "lệnh xem trước"
 }

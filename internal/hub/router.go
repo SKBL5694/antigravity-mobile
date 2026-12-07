@@ -986,7 +986,7 @@ func (h *Hub) WrapHandler(local http.Handler) http.Handler {
 			h.handleHubAIAssistModels(w, r, local)
 			return
 		}
-		if path == "/gateway/ai-assist/logs" {
+		if path == "/gateway/ai-assist/logs" || path == "/gateway/hooks" || path == "/gateway/hooks/toggle" {
 			if local != nil {
 				local.ServeHTTP(w, r)
 			} else {
