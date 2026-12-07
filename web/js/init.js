@@ -1580,6 +1580,8 @@ function initApp() {
       swarmTranslateEnabled: false,
       nextPromptEnabled: false,
       postCompactRehydrateEnabled: false,
+      postCompactRehydrateScope: "",
+      postCompactRehydratePaths: [],
       engineMode: "openai",
       customBaseUrl: "",
       customModel: "",
@@ -1588,6 +1590,8 @@ function initApp() {
     resolvedLangName: "",
     available: false,
     rehydrateHookInstalled: false,
+    rehydrateProjectsCache: null,
+    rehydrateProjectsLoading: false,
     hasCustomApiKey: false,
     maskedApiKey: "",
     savedKeySlots: {},
@@ -2688,6 +2692,8 @@ function initApp() {
       }
     }
 
+    renderRehydrateScopeWeb(p);
+
     const modelEl = document.getElementById("settings-ai-model-name");
     if (modelEl) {
       modelEl.textContent = getEngineSummaryLabelWeb();
@@ -3468,6 +3474,135 @@ function initApp() {
   document.getElementById("settings-ai-rehydrate")?.addEventListener("change", (e) => {
     window.AIAssist.patch({ postCompactRehydrateEnabled: Boolean(e.target.checked) });
   });
+  document.getElementById("settings-ai-rehydrate-scope")?.addEventListener("change", (e) => {
+    const scope = String(e.target.value || "all").trim().toLowerCase();
+    const paths = Array.isArray(aiAssistState.prefs.postCompactRehydratePaths)
+      ? aiAssistState.prefs.postCompactRehydratePaths
+      : [];
+    window.AIAssist.patch({ postCompactRehydrateScope: scope, postCompactRehydratePaths: paths });
+  });
+
+  function webI18nT(s) {
+    return window.I18n && typeof window.I18n.t === "function" ? window.I18n.t(s) : s;
+  }
+
+  async function ensureRehydrateProjectsLoadedWeb() {
+    if (aiAssistState.rehydrateProjectsCache !== null || aiAssistState.rehydrateProjectsLoading) return;
+    aiAssistState.rehydrateProjectsLoading = true;
+    try {
+      const res = await fetch("/gateway/projects", { credentials: "same-origin" });
+      if (res.ok) {
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (Array.isArray(data?.projects) ? data.projects : []);
+        const seen = new Set();
+        aiAssistState.rehydrateProjectsCache = arr.filter((it) => {
+          if (!it || it.isCloud || it.isVirtual || typeof it.path !== "string" || !it.path.trim()) return false;
+          if (seen.has(it.path)) return false;
+          seen.add(it.path);
+          return true;
+        });
+      } else {
+        aiAssistState.rehydrateProjectsCache = [];
+      }
+    } catch (_) {
+      aiAssistState.rehydrateProjectsCache = [];
+    } finally {
+      aiAssistState.rehydrateProjectsLoading = false;
+      renderRehydrateScopeWeb(aiAssistState.prefs);
+    }
+  }
+
+  function renderRehydrateScopeWeb(p) {
+    const scopeRow = document.getElementById("settings-ai-rehydrate-scope-row");
+    const scopeSel = document.getElementById("settings-ai-rehydrate-scope");
+    const wrap = document.getElementById("settings-ai-rehydrate-projects-wrap");
+    const hint = document.getElementById("settings-ai-rehydrate-projects-hint");
+    const list = document.getElementById("settings-ai-rehydrate-projects-list");
+    if (!scopeRow || !scopeSel || !wrap || !list) return;
+
+    const enabled = Boolean(p?.postCompactRehydrateEnabled);
+    scopeRow.style.display = enabled ? "" : "none";
+    const rawScope = String(p?.postCompactRehydrateScope || "").trim().toLowerCase();
+    const scope = rawScope === "include" || rawScope === "exclude" ? rawScope : "all";
+    scopeSel.value = scope;
+
+    if (!enabled || scope === "all") {
+      wrap.style.display = "none";
+      return;
+    }
+    wrap.style.display = "flex";
+    if (hint) {
+      hint.textContent = webI18nT(
+        scope === "include"
+          ? "未勾选任何项目时将暂停所有会话的压缩回灌。"
+          : "未勾选任何项目时对所有本地项目生效。"
+      );
+    }
+    const selected = Array.isArray(p?.postCompactRehydratePaths) ? p.postCompactRehydratePaths : [];
+    const selectedSet = new Set(selected);
+
+    if (aiAssistState.rehydrateProjectsCache === null) {
+      list.textContent = webI18nT("正在加载项目列表…");
+      ensureRehydrateProjectsLoadedWeb();
+      return;
+    }
+
+    const items = aiAssistState.rehydrateProjectsCache.map((it) => ({
+      name: (it.alias && String(it.alias).trim()) || it.name || it.path,
+      path: it.path,
+    }));
+    const known = new Set(items.map((it) => it.path));
+    selected.forEach((sp) => {
+      if (!known.has(sp)) {
+        const base = sp.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || sp;
+        items.push({ name: base, path: sp });
+      }
+    });
+
+    list.textContent = "";
+    if (items.length === 0) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "compact-subdesc";
+      emptyEl.textContent = webI18nT("暂无本地工作区项目");
+      list.appendChild(emptyEl);
+      return;
+    }
+
+    items.forEach((it) => {
+      const row = document.createElement("label");
+      row.style.cssText = "display:flex;align-items:center;gap:8px;padding:6px 4px;cursor:pointer;";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selectedSet.has(it.path);
+      cb.addEventListener("change", () => {
+        const nextSet = new Set(
+          Array.isArray(aiAssistState.prefs.postCompactRehydratePaths)
+            ? aiAssistState.prefs.postCompactRehydratePaths
+            : []
+        );
+        if (cb.checked) nextSet.add(it.path);
+        else nextSet.delete(it.path);
+        window.AIAssist.patch({
+          postCompactRehydrateScope: scope,
+          postCompactRehydratePaths: Array.from(nextSet),
+        });
+      });
+      const textWrap = document.createElement("div");
+      textWrap.style.cssText = "display:flex;flex-direction:column;min-width:0;flex:1;";
+      const nameEl = document.createElement("span");
+      nameEl.style.cssText = "font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      nameEl.textContent = it.name;
+      const pathEl = document.createElement("span");
+      pathEl.className = "compact-subdesc";
+      pathEl.style.cssText = "font-family:monospace;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      pathEl.textContent = it.path;
+      textWrap.appendChild(nameEl);
+      textWrap.appendChild(pathEl);
+      row.appendChild(cb);
+      row.appendChild(textWrap);
+      list.appendChild(row);
+    });
+  }
 
   // --- AI Assist Custom Inference Channel Subpage Event Wiring (draft-only provider switch) ---
   document.getElementById("settings-ai-engine-mode")?.addEventListener("change", (e) => {
